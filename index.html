@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>타자 칭칭</title>
+<meta name="apple-mobile-web-app-title" content="타자 칭칭">
 <meta name="claude:search" content="어린이용 타자 연습입니다. 화면 위에 뜬 낱말을 보고 아래 키보드 그림에서 반짝이는 키를 따라 칩니다. 단계별 자리 연습, 낱말, 짧은 문장을 한글 두벌식과 영어로 할 수 있습니다.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
@@ -33,6 +34,7 @@ h1{margin:4px 0;font-size:26px}p.lead{margin:0 0 10px;color:var(--sub)}
 <p class="lead">위에 나온 낱말을 따라 쳐요. 눈은 화면에, 손가락은 제자리에!</p>
 <div class="row"><b>언어</b><button data-lang="ko">한글</button><button data-lang="en">영어</button></div>
 <div class="row"><b>도움</b><button id="optKeys">키보드 글자 보기</button><button id="optSound">소리</button></div>
+<div class="row"><b>타건음</b><span id="tones" class="row" style="margin:0;flex:1"></span></div>
 <div id="stages"></div>
 <div class="tip">✋ 시작 전에: <strong>왼손 검지는 F(ㄹ), 오른손 검지는 J(ㅓ)</strong>에 올려요. 두 키에는 볼록한 점이 있어요. 엄지는 스페이스바!<br>⌨️ 진짜 키보드가 있는 컴퓨터에서 해요. 한/영 키는 어느 쪽이어도 괜찮아요.</div>
 </section>
@@ -136,6 +138,35 @@ const store=()=>{try{localStorage.setItem("balloonTyping",JSON.stringify(save))}
 let ac;
 function beep(f,d=.08){if(!save.sound)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.08;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
 
+/* 키를 누를 때 나는 소리: 짧은 잡음(찰칵) + 낮은 울림(톡) */
+let noise;
+/* 소리 종류: 잡음 주파수 f, 세기 n, 잡음 길이 len / 울림 시작 o, 끝 e, 세기 g, 길이 d, 파형 w */
+const SOUNDS={
+  blue:{name:"1 찰칵(청축)",f:3000,n:.55,len:1,o:210,e:60,g:.22,d:.06,w:"sine"},
+  brown:{name:"2 토독(갈축)",f:1600,n:.4,len:1,o:170,e:60,g:.35,d:.07,w:"sine"},
+  thock:{name:"3 도각도각(묵직)",f:700,n:.45,len:1.6,o:130,e:55,g:.55,d:.11,w:"sine"},
+  quiet:{name:"4 조용조용",f:900,n:.14,len:1,o:120,e:60,g:.12,d:.05,w:"sine"},
+  type:{name:"5 타자기",f:4200,n:.8,len:2.2,o:900,e:300,g:.1,d:.04,w:"square"},
+  bubble:{name:"6 뽁뽁(물방울)",f:1000,n:0,len:1,o:380,e:950,g:.3,d:.09,w:"sine"}
+};
+function clack(code){
+  if(!save.sound)return;
+  try{
+    ac=ac||new AudioContext();if(ac.state==="suspended")ac.resume();
+    if(!noise){noise=ac.createBuffer(1,ac.sampleRate*.12,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(ac.sampleRate*.006))}
+    const c=SOUNDS[save.tone]||SOUNDS.blue,t=ac.currentTime,big=code==="Space"||code.startsWith("Shift"),r=(.92+Math.random()*.16)*(big?.6:1);
+    if(c.n){
+      const n=ac.createBufferSource(),bp=ac.createBiquadFilter(),g=ac.createGain();
+      n.buffer=noise;n.playbackRate.value=1/c.len;bp.type="bandpass";bp.frequency.value=c.f*r;bp.Q.value=.9;g.gain.value=c.n;
+      n.connect(bp).connect(g).connect(ac.destination);n.start(t);
+    }
+    const o=ac.createOscillator(),og=ac.createGain();o.type=c.w;
+    o.frequency.setValueAtTime(c.o*r,t);o.frequency.exponentialRampToValueAtTime(c.e*r,t+c.d*.8);
+    og.gain.setValueAtTime(c.g,t);og.gain.exponentialRampToValueAtTime(.001,t+c.d);
+    o.connect(og).connect(ac.destination);o.start(t);o.stop(t+c.d+.01);
+  }catch(e){}
+}
+
 /* 키보드 그리기 */
 const keyEl={};
 ROWS.forEach(r=>{const d=document.createElement("div");d.className="kr";r.forEach(c=>{const k=document.createElement("div");k.className="k"+(c.startsWith("Shift")?" wide":c==="Space"?" space":"")+(c==="KeyF"||c==="KeyJ"?" bump":"");const f=fingerOf(c);k.dataset.f=f;k.style.setProperty("--c",COL[f]);k.innerHTML="<span></span>";keyEl[c]=k;d.appendChild(k)});$("kb").appendChild(d)});
@@ -145,6 +176,7 @@ function labels(){for(const c in keyEl)keyEl[c].firstChild.textContent=c.startsW
 function home(){
   G=null;$("modal").classList.add("hide");$("home").classList.remove("hide");$("play").classList.add("hide");$("board").classList.add("hide");
   document.querySelectorAll("[data-lang]").forEach(b=>b.classList.toggle("on",b.dataset.lang===save.lang));
+  $("tones").replaceChildren(...Object.entries(SOUNDS).map(([id,c])=>{const b=document.createElement("button");b.textContent=c.name;b.classList.toggle("on",save.sound&&(save.tone||"blue")===id);b.onclick=()=>{b.blur();save.tone=id;save.sound=true;store();home();[0,130,260,420].forEach((ms,n)=>setTimeout(()=>clack(n===3?"Space":"KeyF"),ms))};return b}));
   $("optKeys").classList.toggle("on",save.keys);$("optSound").classList.toggle("on",save.sound);
   $("stages").replaceChildren(...STAGES[save.lang].map((s,i)=>{const b=document.createElement("button"),n=save.stars[save.lang+i]||0;b.innerHTML=`<strong>${s[0]}</strong><small>${s[1]}</small><span class="st">${"★".repeat(n)}${"☆".repeat(3-n)}</span>`;b.onclick=()=>{b.blur();start(i)};return b}));
 }
@@ -200,11 +232,13 @@ addEventListener("keydown",e=>{
   if(e.code==="Escape"){e.preventDefault();return pause(!G.paused)}
   if(!keyEl[e.code])return;
   e.preventDefault();
-  if(G.paused||e.repeat||e.code.startsWith("Shift"))return;
+  if(G.paused||e.repeat)return;
+  clack(e.code);
+  if(e.code.startsWith("Shift"))return;
   const k=G.keys[G.pos];if(!k)return;
   if(!G.t0)G.t0=Date.now();
   if(e.code===k.code&&(k.shift===null||k.shift===e.shiftKey)){
-    G.hit++;G.pos++;beep(620);render();
+    G.hit++;G.pos++;render();
     if(G.pos===G.keys.length){
       const g=G;beep(1000,.15);
       setTimeout(()=>{if(G!==g)return;if(++g.n>=g.list.length)end();else load()},450);
