@@ -6,14 +6,17 @@
 <meta name="apple-mobile-web-app-title" content="타자 칭칭">
 <meta name="claude:search" content="어린이용 타자 연습입니다. 화면 위에 뜬 낱말을 보고 아래 키보드 그림에서 반짝이는 키를 따라 칩니다. 단계별 자리 연습, 낱말, 짧은 문장을 한글 두벌식과 영어로 할 수 있습니다.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <style>
-:root{--bg:#eef6ff;--card:#fff;--ink:#1d2b45;--sub:#5d6c87;--line:#cfdcf0;--accent:#2f6fed;--key:#fff}
-@media (prefers-color-scheme:dark){:root{--bg:#10182a;--card:#1a2439;--ink:#eaf0ff;--sub:#9fadc9;--line:#33415f;--accent:#6f9cff;--key:#222e48}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+:root{--bg:#141a3a;--card:#222b57;--ink:#fff;--sub:#c3caf0;--line:#4655a0;--accent:#2f6fed;--key:#2b3566;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Jua,system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
 main{max-width:860px;margin:0 auto;padding:14px}
 button{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 14px;cursor:pointer}
 button.on{border-color:var(--accent);background:var(--accent);color:#fff}
 .hide{display:none!important}
+body{min-height:100vh;background-image:radial-gradient(1.5px 1.5px at 20px 30px,#fff9,#0000),radial-gradient(1px 1px at 150px 110px,#fff7,#0000),radial-gradient(2px 2px at 90px 190px,#ffd35c88,#0000);background-size:230px 230px}
+h1,#title{color:#ffd35c}
+#bar{height:10px;border-radius:5px;background:#2b3566;margin-top:6px}#bar div{height:10px;border-radius:5px;background:#ffd35c;width:0;transition:width .3s}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -45,13 +48,14 @@ h1{margin:4px 0;font-size:26px}p.lead{margin:0 0 10px;color:var(--sub)}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 #card{background:var(--card);border:2px solid var(--line);border-radius:18px;margin:8px 0;padding:14px;text-align:center}
 #word{font-size:clamp(36px,9vw,72px);font-weight:900;line-height:1.3;white-space:pre-wrap}
-#word .ok{color:#2e9e4f}#word .now{border-bottom:7px solid #ffb800}
-#typed{margin:8px auto 0;max-width:520px;min-height:52px;border:2px solid var(--line);border-radius:12px;font-size:30px;line-height:48px;white-space:pre-wrap}
+#word .ok{color:#7ee08a}#word .now{border-bottom:7px solid #ffb800}
+#typed{margin:8px auto 0;max-width:520px;min-height:52px;border:2px solid var(--line);border-radius:12px;font-size:30px;line-height:48px;white-space:pre-wrap;color:#9fe8ff}
 #after{margin-top:8px;color:var(--sub);min-height:22px}
-#say{min-height:28px;text-align:center;font-size:18px;font-weight:700}
+#say{min-height:28px;text-align:center;font-size:18px;color:#ffd35c}
 </style>
 <section id="play" class="hide">
 <div class="top"><button id="back">☰ 단계 고르기</button><strong id="title"></strong><span><button class="bgm"></button> <span id="hud"></span></span></div>
+<div id="bar"><div></div></div>
 <div id="card"><div id="word"></div><div id="typed" aria-label="내가 친 글자"></div><div id="after"></div></div>
 <div id="say" aria-live="polite"></div>
 </section>
@@ -59,7 +63,7 @@ h1{margin:4px 0;font-size:26px}p.lead{margin:0 0 10px;color:var(--sub)}
 <style>
 #kb{margin-top:6px;user-select:none}
 .kr{display:flex;justify-content:center;gap:5px;margin-bottom:5px}
-.k{position:relative;flex:1;max-width:60px;height:50px;border:2px solid var(--line);border-bottom-width:6px;border-radius:9px;background:var(--key);display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700}
+.k{position:relative;flex:1;max-width:60px;height:50px;border:2px solid var(--line);border-bottom-width:6px;border-radius:24px;background:var(--key);display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700}
 .k.wide{max-width:92px;flex:1.6;font-size:13px}.k.space{max-width:300px;flex:6;font-size:13px}
 .k.bump::after{content:"";position:absolute;bottom:4px;width:14px;height:3px;border-radius:2px;background:var(--ink)}
 .k[data-f]{border-bottom-color:var(--c)}
@@ -69,14 +73,14 @@ h1{margin:4px 0;font-size:26px}p.lead{margin:0 0 10px;color:var(--sub)}
 .nolabel .k span{visibility:hidden}
 #hands{display:flex;justify-content:center;gap:6px;margin-top:8px;align-items:flex-end}
 .f{width:30px;border-radius:15px 15px 6px 6px;background:var(--c);opacity:.3}
-.f.next{opacity:1;outline:4px solid var(--ink)}
+.f.next{opacity:1;outline:4px solid #fff}
 .gap{width:36px}
 @media (max-height:760px),(max-width:620px){
 main{padding:6px}.top{flex-wrap:nowrap;font-size:14px}.top button{padding:4px 8px}
 #card{margin:4px 0;padding:6px}#word{font-size:36px;line-height:1.2}#word .now{border-bottom-width:5px}
 #typed{min-height:36px;line-height:32px;font-size:22px;margin-top:4px}#after{margin-top:2px;font-size:13px}
 #say{font-size:15px;min-height:22px}.kr{gap:3px;margin-bottom:3px}.k{height:38px;font-size:16px;border-bottom-width:4px}
-#hands{display:none}}
+#hands{margin-top:4px}.f{zoom:.8}.f.next{outline-width:5px}#bar,#bar div{height:6px}}
 </style>
 <section id="board" class="hide"><div id="kb"></div><div id="hands" aria-hidden="true"></div></section>
 
@@ -225,6 +229,7 @@ function render(){
   $("typed").textContent=text.slice(0,ci)+part;
   $("after").textContent=G.list[G.n+1]?"다음: "+G.list[G.n+1]:"마지막이에요!";
   $("hud").textContent=`${G.n+1} / ${G.list.length}`;
+  $("bar").firstChild.style.width=G.n/G.list.length*100+"%";
   guide();
 }
 function guide(){
