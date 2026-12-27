@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>타자 칭칭</title>
+<meta name="claude:search" content="어린이용 타자 연습입니다. 화면 위에 뜬 낱말을 보고 아래 키보드 그림에서 반짝이는 키를 따라 칩니다. 단계별 자리 연습, 낱말, 짧은 문장을 한글 두벌식과 영어로 할 수 있습니다.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#eef6ff;--card:#fff;--ink:#1d2b45;--sub:#5d6c87;--line:#cfdcf0;--accent:#2f6fed;--key:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#10182a;--card:#1a2439;--ink:#eaf0ff;--sub:#9fadc9;--line:#33415f;--accent:#6f9cff;--key:#222e48}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+main{max-width:860px;margin:0 auto;padding:14px}
+button{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 14px;cursor:pointer}
+button.on{border-color:var(--accent);background:var(--accent);color:#fff}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+h1{margin:4px 0;font-size:26px}p.lead{margin:0 0 10px;color:var(--sub)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center}
+.row b{min-width:52px}
+#stages{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:12px}
+#stages button{text-align:left;padding:12px}
+#stages small{display:block;color:var(--sub);margin-top:4px}
+#stages .st{color:#f5a300;font-size:18px}
+.tip{background:var(--card);border:2px dashed var(--line);border-radius:12px;padding:10px 14px;margin-top:12px}
+</style>
+<section id="home">
+<h1>⌨️ 타자 칭칭</h1>
+<p class="lead">위에 나온 낱말을 따라 쳐요. 눈은 화면에, 손가락은 제자리에!</p>
+<div class="row"><b>언어</b><button data-lang="ko">한글</button><button data-lang="en">영어</button></div>
+<div class="row"><b>도움</b><button id="optKeys">키보드 글자 보기</button><button id="optSound">소리</button></div>
+<div id="stages"></div>
+<div class="tip">✋ 시작 전에: <strong>왼손 검지는 F(ㄹ), 오른손 검지는 J(ㅓ)</strong>에 올려요. 두 키에는 볼록한 점이 있어요. 엄지는 스페이스바!<br>⌨️ 진짜 키보드가 있는 컴퓨터에서 해요. 한/영 키는 어느 쪽이어도 괜찮아요.</div>
+</section>
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+#card{background:var(--card);border:2px solid var(--line);border-radius:18px;margin:8px 0;padding:14px;text-align:center}
+#word{font-size:clamp(36px,9vw,72px);font-weight:900;line-height:1.3;white-space:pre-wrap}
+#word .ok{color:#2e9e4f}#word .now{border-bottom:7px solid #ffb800}
+#typed{margin:8px auto 0;max-width:520px;min-height:52px;border:2px solid var(--line);border-radius:12px;font-size:30px;line-height:48px;white-space:pre-wrap}
+#after{margin-top:8px;color:var(--sub);min-height:22px}
+#say{min-height:28px;text-align:center;font-size:18px;font-weight:700}
+</style>
+<section id="play" class="hide">
+<div class="top"><button id="back">☰ 단계 고르기</button><strong id="title"></strong><span id="hud"></span></div>
+<div id="card"><div id="word"></div><div id="typed" aria-label="내가 친 글자"></div><div id="after"></div></div>
+<div id="say" aria-live="polite"></div>
+</section>
+
+<style>
+#kb{margin-top:6px;user-select:none}
+.kr{display:flex;justify-content:center;gap:5px;margin-bottom:5px}
+.k{position:relative;flex:1;max-width:60px;height:50px;border:2px solid var(--line);border-bottom-width:6px;border-radius:9px;background:var(--key);display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700}
+.k.wide{max-width:92px;flex:1.6;font-size:13px}.k.space{max-width:300px;flex:6;font-size:13px}
+.k.bump::after{content:"";position:absolute;bottom:4px;width:14px;height:3px;border-radius:2px;background:var(--ink)}
+.k[data-f]{border-bottom-color:var(--c)}
+.k.next{background:var(--c,#ffb800);color:#10182a;border-color:#10182a;transform:scale(1.12);z-index:1}
+.k.homek{outline:3px dashed var(--ink);outline-offset:1px}
+.k.bad{background:#ff5c5c;color:#fff}
+.nolabel .k span{visibility:hidden}
+#hands{display:flex;justify-content:center;gap:6px;margin-top:8px;align-items:flex-end}
+.f{width:30px;border-radius:15px 15px 6px 6px;background:var(--c);opacity:.3}
+.f.next{opacity:1;outline:4px solid var(--ink)}
+.gap{width:36px}
+@media (max-height:760px),(max-width:620px){
+main{padding:6px}.top{flex-wrap:nowrap;font-size:14px}.top button{padding:4px 8px}
+#card{margin:4px 0;padding:6px}#word{font-size:36px;line-height:1.2}#word .now{border-bottom-width:5px}
+#typed{min-height:36px;line-height:32px;font-size:22px;margin-top:4px}#after{margin-top:2px;font-size:13px}
+#say{font-size:15px;min-height:22px}.kr{gap:3px;margin-bottom:3px}.k{height:38px;font-size:16px;border-bottom-width:4px}
+#hands{display:none}}
+</style>
+<section id="board" class="hide"><div id="kb"></div><div id="hands" aria-hidden="true"></div></section>
+
+<style>
+#modal{position:fixed;inset:0;background:#0009;display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+#modal>div{background:var(--card);border-radius:18px;padding:22px;max-width:420px;text-align:center}
+#mstar{font-size:42px;color:#f5a300}
+</style>
+<div id="modal" class="hide" role="dialog" aria-modal="true"><div><h2 id="mh"></h2><div id="mstar"></div><p id="mp"></p><div class="row" style="justify-content:center" id="mb"></div></div></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const ROWS=[["KeyQ","KeyW","KeyE","KeyR","KeyT","KeyY","KeyU","KeyI","KeyO","KeyP"],["KeyA","KeyS","KeyD","KeyF","KeyG","KeyH","KeyJ","KeyK","KeyL","Semicolon"],["ShiftLeft","KeyZ","KeyX","KeyC","KeyV","KeyB","KeyN","KeyM","ShiftRight"],["Space"]];
+const KO={KeyQ:"ㅂ",KeyW:"ㅈ",KeyE:"ㄷ",KeyR:"ㄱ",KeyT:"ㅅ",KeyY:"ㅛ",KeyU:"ㅕ",KeyI:"ㅑ",KeyO:"ㅐ",KeyP:"ㅔ",KeyA:"ㅁ",KeyS:"ㄴ",KeyD:"ㅇ",KeyF:"ㄹ",KeyG:"ㅎ",KeyH:"ㅗ",KeyJ:"ㅓ",KeyK:"ㅏ",KeyL:"ㅣ",KeyZ:"ㅋ",KeyX:"ㅌ",KeyC:"ㅊ",KeyV:"ㅍ",KeyB:"ㅠ",KeyN:"ㅜ",KeyM:"ㅡ"};
+const SHIFT={"ㅃ":"KeyQ","ㅉ":"KeyW","ㄸ":"KeyE","ㄲ":"KeyR","ㅆ":"KeyT","ㅒ":"KeyO","ㅖ":"KeyP"};
+/* 손가락: 0 왼새끼 … 3 왼검지, 4 엄지, 5 오른검지 … 8 오른새끼 */
+const FING=[["KeyQ","KeyA","KeyZ","ShiftLeft"],["KeyW","KeyS","KeyX"],["KeyE","KeyD","KeyC"],["KeyR","KeyF","KeyV","KeyT","KeyG","KeyB"],["Space"],["KeyY","KeyH","KeyN","KeyU","KeyJ","KeyM"],["KeyI","KeyK"],["KeyO","KeyL"],["KeyP","Semicolon","ShiftRight"]];
+const FNAME=["왼손 새끼","왼손 약지","왼손 중지","왼손 검지","엄지","오른손 검지","오른손 중지","오른손 약지","오른손 새끼"];
+const COL=["#ff8fab","#ffb366","#ffe066","#8ce99a","#c5cbd8","#74c0fc","#a5a8ff","#d0a2f7","#f7a8e0"];
+const fingerOf=c=>FING.findIndex(a=>a.includes(c));
+const S=s=>s.split(" ");
+const STAGES={ko:[
+["1. 검지 출발","ㄹ ㅓ",S("ㄹ ㅓ")],
+["2. 기본자리 왼손","ㅁ ㄴ ㅇ ㄹ",S("ㅁ ㄴ ㅇ ㄹ")],
+["3. 기본자리 오른손","ㅓ ㅏ ㅣ",S("ㅓ ㅏ ㅣ")],
+["4. 기본자리 합체","글자 만들기",S("나 너 아 어 이 리 마 머 니 라 하 호 오 러 미")],
+["5. 윗줄 자음","ㅂ ㅈ ㄷ ㄱ ㅅ",S("ㅂ ㅈ ㄷ ㄱ ㅅ 가 다 사 자 바")],
+["6. 윗줄 모음","ㅛ ㅕ ㅑ ㅐ ㅔ",S("ㅛ ㅕ ㅑ ㅐ ㅔ 여 야 요 개 네")],
+["7. 아랫줄","ㅋ ㅌ ㅊ ㅍ ㅠ ㅜ ㅡ",S("ㅋ ㅌ ㅊ ㅍ ㅠ ㅜ ㅡ 우 그 쿠 투")],
+["8. 낱말","받침까지",S("나라 사랑 학교 친구 가방 연필 우유 바다 하늘 구름 나무 토끼 사자 과자 딸기 가족 여행 수영 책상 선생님")],
+["9. 짧은 문장","띄어쓰기",["나는 할 수 있어","하늘이 정말 맑아","오늘도 즐거운 하루","친구와 함께 놀아요","맛있는 딸기를 먹어","바다로 여행을 가요","천천히 정확하게"]]
+],en:[
+["1. 검지 출발","f j",S("f j")],
+["2. 왼손 기본자리","a s d f",S("a s d f")],
+["3. 오른손 기본자리","j k l",S("j k l")],
+["4. 가운데 줄","g h",S("g h ash dad sad had gas all hall glad")],
+["5. 윗줄","q ~ p",S("q w e r t y u i o p top pet we you toy")],
+["6. 아랫줄","z ~ m",S("z x c v b n m can van cab man zoo box")],
+["7. 낱말","쉬운 단어",S("apple book cat dog egg fish milk star tree blue happy water school friend")],
+["8. 짧은 문장","띄어쓰기",["i can do it","i like my dog","the sky is blue","we are happy","see you soon"]]
+]};
+const CHO=[..."ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"],JUNG=S("ㅏ ㅐ ㅑ ㅒ ㅓ ㅔ ㅕ ㅖ ㅗ ㅗㅏ ㅗㅐ ㅗㅣ ㅛ ㅜ ㅜㅓ ㅜㅔ ㅜㅣ ㅠ ㅡ ㅡㅣ ㅣ"),JONG=["",..."ㄱㄲ",'ㄱㅅ',"ㄴ",'ㄴㅈ','ㄴㅎ',"ㄷ","ㄹ",'ㄹㄱ','ㄹㅁ','ㄹㅂ','ㄹㅅ','ㄹㅌ','ㄹㅍ','ㄹㅎ',"ㅁ","ㅂ",'ㅂㅅ',"ㅅ","ㅆ","ㅇ","ㅈ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+const codeOfKo=Object.fromEntries(Object.entries(KO).map(([k,v])=>[v,k]));
+/* 글자열 -> 눌러야 할 키 목록 */
+function keysFor(text,lang){
+  const out=[];
+  [...text].forEach((ch,ci)=>{
+    if(ch===" ")return out.push({code:"Space",shift:null,ci,label:"띄어쓰기"});
+    if(lang==="en")return out.push({code:"Key"+ch.toUpperCase(),shift:null,ci,label:ch});
+    const n=ch.charCodeAt(0)-0xAC00;
+    const jamo=n>=0&&n<11172?[CHO[n/588|0],...JUNG[(n%588)/28|0],...JONG[n%28]]:[ch];
+    jamo.forEach(j=>SHIFT[j]?out.push({code:SHIFT[j],shift:true,ci,label:j}):out.push({code:codeOfKo[j],shift:["KeyQ","KeyW","KeyE","KeyR","KeyT","KeyO","KeyP"].includes(codeOfKo[j])?false:null,ci,label:j}));
+  });
+  return out;
+}
+
+let save={lang:"ko",keys:true,sound:true,stars:{}};
+try{Object.assign(save,JSON.parse(localStorage.getItem("balloonTyping")||"{}"))}catch(e){}
+const store=()=>{try{localStorage.setItem("balloonTyping",JSON.stringify(save))}catch(e){}};
+
+let ac;
+function beep(f,d=.08){if(!save.sound)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.08;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+
+/* 키보드 그리기 */
+const keyEl={};
+ROWS.forEach(r=>{const d=document.createElement("div");d.className="kr";r.forEach(c=>{const k=document.createElement("div");k.className="k"+(c.startsWith("Shift")?" wide":c==="Space"?" space":"")+(c==="KeyF"||c==="KeyJ"?" bump":"");const f=fingerOf(c);k.dataset.f=f;k.style.setProperty("--c",COL[f]);k.innerHTML="<span></span>";keyEl[c]=k;d.appendChild(k)});$("kb").appendChild(d)});
+[0,1,2,3,4,"gap",4,5,6,7,8].forEach((f,i)=>{const d=document.createElement("div");if(f==="gap")d.className="gap";else{d.className="f";d.dataset.f=f;d.style.setProperty("--c",COL[f]);d.style.height=[46,62,72,64,34,0,34,64,72,62,46][i]+"px"}$("hands").appendChild(d)});
+function labels(){for(const c in keyEl)keyEl[c].firstChild.textContent=c.startsWith("Shift")?"Shift":c==="Space"?"스페이스":c==="Semicolon"?";":save.lang==="ko"?KO[c]:c.slice(3).toLowerCase();$("kb").classList.toggle("nolabel",!save.keys)}
+
+function home(){
+  G=null;$("modal").classList.add("hide");$("home").classList.remove("hide");$("play").classList.add("hide");$("board").classList.add("hide");
+  document.querySelectorAll("[data-lang]").forEach(b=>b.classList.toggle("on",b.dataset.lang===save.lang));
+  $("optKeys").classList.toggle("on",save.keys);$("optSound").classList.toggle("on",save.sound);
+  $("stages").replaceChildren(...STAGES[save.lang].map((s,i)=>{const b=document.createElement("button"),n=save.stars[save.lang+i]||0;b.innerHTML=`<strong>${s[0]}</strong><small>${s[1]}</small><span class="st">${"★".repeat(n)}${"☆".repeat(3-n)}</span>`;b.onclick=()=>{b.blur();start(i)};return b}));
+}
+
+const HOME=["KeyA","KeyS","KeyD","KeyF","Space","KeyJ","KeyK","KeyL","Semicolon"];
+let G=null;
+function start(i){
+  const [name,,words]=STAGES[save.lang][i];
+  const total=name.includes("문장")?5:name.includes("낱말")?12:20;
+  const list=[];
+  while(list.length<total)list.push(...[...words].sort(()=>Math.random()-.5));
+  /* 첫 단계들은 섞기 전에 새 글자를 순서대로 */
+  if(words[0].length===1)list.unshift(...words.filter(w=>w.length===1));
+  G={i,list:list.slice(0,total),n:0,hit:0,miss:0,weak:{},t0:0,paused:false,over:false};
+  $("home").classList.add("hide");$("play").classList.remove("hide");$("board").classList.remove("hide");$("modal").classList.add("hide");
+  $("title").textContent=name;labels();load();
+}
+function load(){G.keys=keysFor(G.list[G.n],save.lang);G.pos=0;render()}
+/* 지금까지 친 만큼만 글자로 조합 */
+function partial(ch,n){
+  const c=ch.charCodeAt(0)-0xAC00;
+  if(save.lang==="en"||c<0||c>11171)return n?ch:"";
+  if(!n)return "";
+  const cho=c/588|0,jung=(c%588)/28|0,jong=c%28;
+  if(n===1)return CHO[cho];
+  const L=JUNG[jung].length,make=(v,t)=>String.fromCharCode(0xAC00+cho*588+v*28+t);
+  if(n<=1+L)return make(JUNG.indexOf(JUNG[jung].slice(0,n-1)),0);
+  return make(jung,n-1-L===JONG[jong].length?jong:JONG.indexOf(JONG[jong][0]));
+}
+function render(){
+  const text=G.list[G.n],done=G.pos>=G.keys.length,ci=done?text.length:G.keys[G.pos].ci;
+  $("word").replaceChildren(...[...text].map((ch,n)=>{const e=document.createElement("span");e.textContent=ch;e.className=n<ci?"ok":n===ci?"now":"";return e}));
+  const part=done?"":partial(text[ci],G.keys.slice(0,G.pos).filter(k=>k.ci===ci).length);
+  $("typed").textContent=text.slice(0,ci)+part;
+  $("after").textContent=G.list[G.n+1]?"다음: "+G.list[G.n+1]:"마지막이에요!";
+  $("hud").textContent=`${G.n+1} / ${G.list.length}`;
+  guide();
+}
+function guide(){
+  document.querySelectorAll(".next,.homek").forEach(e=>e.classList.remove("next","homek"));
+  const k=G.keys[G.pos];if(!k){$("say").textContent="잘했어요! 👏";return}
+  const f=fingerOf(k.code),fs=[f];
+  if(HOME[f]!==k.code&&!k.shift)keyEl[HOME[f]].classList.add("homek");
+  keyEl[k.code].classList.add("next");
+  let msg=`${k.label} → ${FNAME[f]}`;
+  if(k.shift){const sh=f<4?"ShiftRight":"ShiftLeft";keyEl[sh].classList.add("next");fs.push(fingerOf(sh));msg+=` + ${FNAME[fingerOf(sh)]}으로 Shift`}
+  fs.forEach(x=>document.querySelectorAll(`.f[data-f="${x}"]`).forEach(e=>e.classList.add("next")));
+  $("say").textContent=msg;
+}
+addEventListener("keydown",e=>{
+  if(!G||G.over)return;
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.code==="Escape"){e.preventDefault();return pause(!G.paused)}
+  if(!keyEl[e.code])return;
+  e.preventDefault();
+  if(G.paused||e.repeat||e.code.startsWith("Shift"))return;
+  const k=G.keys[G.pos];if(!k)return;
+  if(!G.t0)G.t0=Date.now();
+  if(e.code===k.code&&(k.shift===null||k.shift===e.shiftKey)){
+    G.hit++;G.pos++;beep(620);render();
+    if(G.pos===G.keys.length){
+      const g=G;beep(1000,.15);
+      setTimeout(()=>{if(G!==g)return;if(++g.n>=g.list.length)end();else load()},450);
+    }
+  }else{
+    G.miss++;G.weak[k.label]=(G.weak[k.label]||0)+1;beep(150,.15);
+    const el=keyEl[e.code];el.classList.add("bad");setTimeout(()=>el.classList.remove("bad"),250);
+  }
+});
+function modal(h,star,p,btns){
+  $("mh").textContent=h;$("mstar").textContent=star;$("mp").textContent=p;
+  $("mb").replaceChildren(...btns.map(([t,fn])=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>{b.blur();fn()};return b}));
+  $("modal").classList.remove("hide");
+}
+function pause(on){
+  if(!G||G.over||(G.paused&&on))return;G.paused=on;
+  if(on)modal("잠깐 쉬는 중","⏸️","손가락을 F와 J에 다시 올려 볼까요?",[["계속하기",()=>pause(false)],["처음으로",home]]);
+  else $("modal").classList.add("hide");
+}
+function end(){
+  G.over=true;
+  const acc=Math.round(G.hit/Math.max(1,G.hit+G.miss)*100),cpm=Math.round(G.hit/Math.max(1,(Date.now()-G.t0)/1000)*60);
+  const star=acc>=95?3:acc>=90?2:acc>=80?1:0,key=save.lang+G.i;
+  save.stars[key]=Math.max(star,save.stars[key]||0);store();
+  const weak=Object.entries(G.weak).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]).join(", ");
+  const i=G.i,btns=[["다시 하기",()=>start(i)],["단계 고르기",home]];
+  if(STAGES[save.lang][i+1])btns.unshift(["다음 단계 →",()=>start(i+1)]);
+  modal("다 쳤어요! 🎉","★".repeat(star)+"☆".repeat(3-star),`정확도 ${acc}% · 분당 ${cpm}타${weak?" · 연습할 글쇠: "+weak:""}`,btns);
+}
+document.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>{save.lang=b.dataset.lang;store();b.blur();home()});
+$("optKeys").onclick=e=>{save.keys=!save.keys;store();e.target.blur();home()};
+$("optSound").onclick=e=>{save.sound=!save.sound;store();e.target.blur();home()};
+$("back").onclick=home;
+addEventListener("blur",()=>pause(true));
+home();
+</script>
+</body>
+</html>
