@@ -33,9 +33,10 @@ h1{margin:4px 0;font-size:26px}p.lead{margin:0 0 10px;color:var(--sub)}
 <h1>⌨️ 타자 칭칭</h1>
 <p class="lead">위에 나온 낱말을 따라 쳐요. 눈은 화면에, 손가락은 제자리에!</p>
 <div class="row"><b>언어</b><button data-lang="ko">한글</button><button data-lang="en">영어</button></div>
-<div class="row"><b>도움</b><button id="optKeys">키보드 글자 보기</button><button id="optSound">소리</button></div>
+<div class="row"><b>도움</b><button id="optKeys">키보드 글자 보기</button><button id="optSound">타건음</button></div>
 <div class="row"><b>타건음</b><span id="tones" class="row" style="margin:0;flex:1"></span></div>
-<div class="row"><b>음악</b><span id="songs" class="row" style="margin:0;flex:1"></span></div>
+<div class="row"><b>음악</b><button class="bgm"></button></div>
+<div id="bgmMsg" role="status"></div>
 <div id="stages"></div>
 <div class="tip">✋ 시작 전에: <strong>왼손 검지는 F(ㄹ), 오른손 검지는 J(ㅓ)</strong>에 올려요. 두 키에는 볼록한 점이 있어요. 엄지는 스페이스바!<br>⌨️ 진짜 키보드가 있는 컴퓨터에서 해요. 한/영 키는 어느 쪽이어도 괜찮아요.</div>
 </section>
@@ -50,7 +51,7 @@ h1{margin:4px 0;font-size:26px}p.lead{margin:0 0 10px;color:var(--sub)}
 #say{min-height:28px;text-align:center;font-size:18px;font-weight:700}
 </style>
 <section id="play" class="hide">
-<div class="top"><button id="back">☰ 단계 고르기</button><strong id="title"></strong><span id="hud"></span></div>
+<div class="top"><button id="back">☰ 단계 고르기</button><strong id="title"></strong><span><button class="bgm"></button> <span id="hud"></span></span></div>
 <div id="card"><div id="word"></div><div id="typed" aria-label="내가 친 글자"></div><div id="after"></div></div>
 <div id="say" aria-live="polite"></div>
 </section>
@@ -132,7 +133,7 @@ function keysFor(text,lang){
   return out;
 }
 
-let save={lang:"ko",keys:true,sound:true,stars:{}};
+let save={lang:"ko",keys:true,sound:true,music:true,stars:{}};
 try{Object.assign(save,JSON.parse(localStorage.getItem("balloonTyping")||"{}"))}catch(e){}
 const store=()=>{try{localStorage.setItem("balloonTyping",JSON.stringify(save))}catch(e){}};
 
@@ -168,33 +169,13 @@ function clack(code){
   }catch(e){}
 }
 
-/* 배경음악: 반음 번호(0=가온도), 빈칸(null)은 쉼표. 8박씩 반복 */
-const _=null,SONGS={
-  off:{name:"끄기"},
-  walk:{name:"🌼 산책",bpm:96,w:"triangle",m:[4,_,7,_,9,7,4,_, 2,_,4,7,4,_,_,_, 5,_,9,_,12,9,5,_, 7,5,4,2,0,_,_,_],b:[-12,-7,-5,-12]},
-  jump:{name:"🐸 깡충",bpm:132,w:"square",m:[0,4,7,4,12,_,7,_, 5,9,12,9,17,_,12,_, 7,11,14,11,19,_,14,_, 12,7,4,7,0,_,_,_],b:[-12,-7,-5,-12]},
-  star:{name:"🌙 별밤",bpm:72,w:"sine",m:[12,_,7,_,4,_,7,_, 9,_,_,_,7,_,_,_, 5,_,9,_,12,_,9,_, 7,_,_,_,_,_,_,_],b:[-12,-15,-19,-17]}
-};
-let timer,step=0,when=0;
-function tone(semi,t,d,w,v){
-  const o=ac.createOscillator(),g=ac.createGain();o.type=w;o.frequency.value=261.63*2**(semi/12);
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d);
-  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.02);
-}
+/* 배경음악: 게임과 같은 곳의 music.mp3 를 반복 재생 */
+const mp3=new Audio("music.mp3");mp3.loop=true;mp3.volume=.4;
+function musicLabels(){document.querySelectorAll(".bgm").forEach(b=>{b.textContent=save.music?"🎵 음악 끄기":"🔇 음악 켜기";b.classList.toggle("on",save.music)})}
 function music(){
-  clearInterval(timer);const s=SONGS[save.bgm];if(!s||!s.m)return;
-  try{ac=ac||new AudioContext();ac.resume()}catch(e){return}
-  step=0;when=ac.currentTime+.1;
-  timer=setInterval(()=>{
-    if(document.hidden||ac.state!=="running"){when=ac.currentTime+.1;return}
-    const half=30/s.bpm;
-    while(when<ac.currentTime+.3){
-      const i=step%s.m.length,v=s.w==="square"?.018:.05;
-      if(s.m[i]!==null)tone(s.m[i],when,half*1.8,s.w,v);
-      if(i%8===0)tone(s.b[i/8],when,half*7,"sine",.06);
-      step++;when+=half;
-    }
-  },100);
+  musicLabels();
+  if(!save.music)return mp3.pause();
+  mp3.play().then(()=>{$("bgmMsg").textContent=""}).catch(()=>{$("bgmMsg").textContent=mp3.error?"music.mp3 파일을 찾지 못했어요. 게임과 같은 곳에 올려 주세요.":""});
 }
 
 /* 키보드 그리기 */
@@ -207,7 +188,7 @@ function home(){
   G=null;$("modal").classList.add("hide");$("home").classList.remove("hide");$("play").classList.add("hide");$("board").classList.add("hide");
   document.querySelectorAll("[data-lang]").forEach(b=>b.classList.toggle("on",b.dataset.lang===save.lang));
   $("tones").replaceChildren(...Object.entries(SOUNDS).map(([id,c])=>{const b=document.createElement("button");b.textContent=c.name;b.classList.toggle("on",save.sound&&(save.tone||"blue")===id);b.onclick=()=>{b.blur();save.tone=id;save.sound=true;store();home();[0,130,260,420].forEach((ms,n)=>setTimeout(()=>clack(n===3?"Space":"KeyF"),ms))};return b}));
-  $("songs").replaceChildren(...Object.entries(SONGS).map(([id,c])=>{const b=document.createElement("button");b.textContent=c.name;b.classList.toggle("on",(save.bgm||"off")===id);b.onclick=()=>{b.blur();save.bgm=id;store();music();home()};return b}));
+  musicLabels();
   $("optKeys").classList.toggle("on",save.keys);$("optSound").classList.toggle("on",save.sound);
   $("stages").replaceChildren(...STAGES[save.lang].map((s,i)=>{const b=document.createElement("button"),n=save.stars[save.lang+i]||0;b.innerHTML=`<strong>${s[0]}</strong><small>${s[1]}</small><span class="st">${"★".repeat(n)}${"☆".repeat(3-n)}</span>`;b.onclick=()=>{b.blur();start(i)};return b}));
 }
@@ -305,9 +286,12 @@ $("optSound").onclick=e=>{save.sound=!save.sound;store();e.target.blur();home()}
 $("back").onclick=home;
 addEventListener("blur",()=>pause(true));
 home();
-/* 브라우저는 누르기 전에는 소리를 못 내므로, 저장된 음악은 첫 클릭이나 키 입력 때 시작 */
-const wake=e=>{removeEventListener("pointerdown",wake,true);removeEventListener("keydown",wake,true);if(!e.target.closest?.("#songs"))music()};
-addEventListener("pointerdown",wake,true);addEventListener("keydown",wake,true);
+document.querySelectorAll(".bgm").forEach(b=>b.onclick=()=>{b.blur();save.music=!save.music;store();music()});
+/* 자동 재생. 브라우저가 막으면 첫 클릭이나 키 입력 때 시작 */
+const wake=()=>{removeEventListener("click",wake,true);removeEventListener("keydown",wake,true);music()};
+addEventListener("click",wake,true);addEventListener("keydown",wake,true);
+document.addEventListener("visibilitychange",()=>document.hidden?mp3.pause():music());
+music();
 </script>
 </body>
 </html>
