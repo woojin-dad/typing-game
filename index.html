@@ -182,6 +182,19 @@ function music(){
   mp3.play().then(()=>{$("bgmMsg").textContent=""}).catch(()=>{$("bgmMsg").textContent=mp3.error?"music.mp3 파일을 찾지 못했어요. 게임과 같은 곳에 올려 주세요.":""});
 }
 
+/* 맞힘·완료 효과음: [주파수, 시작(초), 길이(초)] */
+function chime(notes){
+  if(!save.sound)return;
+  try{
+    ac=ac||new AudioContext();if(ac.state==="suspended")ac.resume();
+    notes.forEach(([f,at,d])=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type="triangle";o.frequency.value=f;
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d);
+      o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.02)});
+  }catch(e){}
+}
+const ding=()=>chime([[1047,0,.18],[1568,.09,.3]]);
+const fanfare=()=>chime([[523,0,.18],[659,.14,.18],[784,.28,.18],[1047,.42,.6],[784,.42,.6],[659,.42,.6]]);
+
 /* 키보드 그리기 */
 const keyEl={};
 ROWS.forEach(r=>{const d=document.createElement("div");d.className="kr";r.forEach(c=>{const k=document.createElement("div");k.className="k"+(c.startsWith("Shift")?" wide":c==="Space"?" space":"")+(c==="KeyF"||c==="KeyJ"?" bump":"");const f=fingerOf(c);k.dataset.f=f;k.style.setProperty("--c",COL[f]);k.innerHTML="<span></span>";keyEl[c]=k;d.appendChild(k)});$("kb").appendChild(d)});
@@ -257,7 +270,7 @@ addEventListener("keydown",e=>{
   if(e.code===k.code&&(k.shift===null||k.shift===e.shiftKey)){
     G.hit++;G.pos++;render();
     if(G.pos===G.keys.length){
-      const g=G;beep(1000,.15);
+      const g=G;if(g.n+1<g.list.length)ding();
       setTimeout(()=>{if(G!==g)return;if(++g.n>=g.list.length)end();else load()},450);
     }
   }else{
@@ -276,7 +289,7 @@ function pause(on){
   else $("modal").classList.add("hide");
 }
 function end(){
-  G.over=true;
+  G.over=true;fanfare();
   const acc=Math.round(G.hit/Math.max(1,G.hit+G.miss)*100),cpm=Math.round(G.hit/Math.max(1,(Date.now()-G.t0)/1000)*60);
   const star=acc>=95?3:acc>=90?2:acc>=80?1:0,key=save.lang+G.i;
   save.stars[key]=Math.max(star,save.stars[key]||0);store();
